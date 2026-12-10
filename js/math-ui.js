@@ -99,8 +99,9 @@ class MathScreen {
     this.rackEl.addEventListener("focus", openRack);
     this.rackEl.addEventListener("click", openRack);
     this.rackEl.addEventListener("input", () => {                     // hardware keyboard (browser preview)
-      this.rack = this.rackEl.value.split(/\s+/).filter(Boolean).slice(0, MAX_RACK);
-      this.changed();
+      const fix = { "−": "-", "–": "-", x: "×", X: "×", "*": "×", "/": "÷" };
+      this.rack = this.rackEl.value.split(/\s+/).filter(Boolean).map((t) => fix[t] || t).slice(0, MAX_RACK);
+      this.changed(true);
     });
     this.boardEl.addEventListener("click", (e) => {
       const c = e.target.closest("[data-cell]");
@@ -165,12 +166,13 @@ class MathScreen {
     }
     this.changed();
   }
-  changed() {
-    this.paint();
+  changed(fromField = false) {
+    this.paint(fromField);
     if (Settings.get("live")) this.liveRun();
   }
-  paint() {
-    if (document.activeElement !== this.rackEl || this.rackEl.readOnly) this.rackEl.value = this.rack.map(show).join(" ");
+  paint(fromField = false) {
+    // the in-app keyboard writes the field; text typed on a hardware keyboard is left as typed
+    if (!fromField) this.rackEl.value = this.rack.map(show).join(" ");
     this.tilesEl.textContent = this.rack.length;
     const editingBoard = this.target !== "rack" && this.keyboardOpen;
     $$(".cell", this.boardEl).forEach((c) => {
